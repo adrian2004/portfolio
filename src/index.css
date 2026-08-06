@@ -1,0 +1,769 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════
+   ORDEM DAS CAMADAS
+
+   O Tailwind declara `theme, base, components, utilities`.
+   Tudo que é escrito FORA de uma @layer vence QUALQUER camada —
+   inclusive utilities. Por isso as regras de elemento moram em
+   @layer base e as classes em @layer components: assim uma
+   utility (p-6, mb-4, px-3…) sempre consegue sobrescrever.
+
+   Só ficam sem camada os tokens (:root, não competem por
+   especificidade) e o bloco de prefers-reduced-motion, que
+   precisa vencer tudo.
+
+   Fontes carregadas via <link> no index.html.
+   ═══════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════
+   DESIGN TOKENS
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  /* ── Superfícies (escala de elevação) ── */
+  --bg-base: #07070b;
+  --bg-primary: #0a0a0f;
+  --bg-card: #0f0f16;
+  --bg-elevated: #15151f;
+  --bg-inset: #0c0c12;
+
+  /* ── Marca ── */
+  --color-primary: #3b82f6;
+  --color-primary-hover: #2563eb;
+  --color-glow: #60a5fa;
+  --color-accent: #22d3ee;
+  --color-success: #34d399;
+
+  /* Camadas translúcidas derivadas da marca */
+  --tint-1: rgb(59 130 246 / 0.06);
+  --tint-2: rgb(59 130 246 / 0.12);
+  --tint-3: rgb(59 130 246 / 0.20);
+  --tint-line: rgb(59 130 246 / 0.30);
+
+  /* ── Texto (4 níveis = hierarquia real) ── */
+  --color-text: #f4f6fb;
+  --color-text-soft: #cbd5e1;
+  --color-text-muted: #97a3b6;
+  --color-text-dim: #64748b;
+
+  /* ── Bordas ── */
+  --color-border: #1e293b;
+  --color-border-soft: rgb(148 163 184 / 0.10);
+  --color-border-strong: #2b3a52;
+
+  /* ── Tipografia ── */
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Escala fluida — cresce com a viewport, sem breakpoints */
+  --text-hero: clamp(2.75rem, 1.35rem + 5.6vw, 5.75rem);
+  /* Dimensionado para "Infraestrutura & Cibersegurança" caber em uma linha
+     mesmo no ponto mais apertado (~1024px, onde o layout vira 2 colunas
+     e a coluna de texto encolhe para ~467px). */
+  --text-role: clamp(1.25rem, 0.85rem + 1.35vw, 1.95rem);
+  --text-h2: clamp(2rem, 1.35rem + 2.6vw, 3.25rem);
+  --text-h3: clamp(1.125rem, 1.03rem + 0.35vw, 1.3rem);
+  --text-lead: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+
+  /* ── Raios ── */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+
+  /* ── Sombras ── */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 18px 45px -12px rgb(0 0 0 / 0.7), 0 0 0 1px var(--tint-3);
+  --shadow-glow: 0 0 28px rgb(59 130 246 / 0.28);
+
+  /* ── Ritmo vertical ──
+     Uma escala só, usada por todas as seções. */
+  --shell: 80rem;
+  --nav-h: 4.5rem;
+  --gutter: clamp(1.25rem, 0.7rem + 2vw, 2rem);
+
+  /* Respiro entre seções: 80px no mobile → 136px no desktop */
+  --section-y: clamp(5rem, 3.5rem + 5.5vw, 8.5rem);
+  /* Cabeçalho da seção → conteúdo: 44 → 72px */
+  --head-gap: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+  /* Entre cards de uma mesma grade: 20 → 28px */
+  --grid-gap: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  /* Entre as colunas de um layout de duas partes: 44 → 80px */
+  --split-gap: clamp(2.75rem, 1.5rem + 4.5vw, 5rem);
+  /* Padding interno de card: 24 → 30px */
+  --card-pad: clamp(1.5rem, 1.3rem + 0.9vw, 1.9rem);
+
+  /* Ritmo dentro de um bloco de texto */
+  --stack-xs: 0.75rem;
+  --stack-sm: 1.25rem;
+  --stack-md: 1.75rem;
+  --stack-lg: 2.5rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BASE — elementos e resets
+   O reset universal (box-sizing/margin/padding) já vem do
+   preflight do Tailwind, também em @layer base. Repeti-lo aqui
+   fora de camada era justamente o que zerava as utilities.
+   ═══════════════════════════════════════════════════════════ */
+@layer base {
+  html {
+    /* auto de propósito: quem anima a rolagem é o GSAP (useSmoothScroll).
+       Com `smooth` aqui, o navegador tentaria animar cada posição que o
+       GSAP escreve por frame — as duas animações se atropelam. */
+    scroll-behavior: auto;
+    scroll-padding-top: calc(var(--nav-h) + 1.5rem);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.65;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Trava o scroll quando o menu mobile está aberto */
+  body[data-scroll-locked='true'] {
+    overflow: hidden;
+  }
+
+  img,
+  svg,
+  canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  section {
+    position: relative;
+    padding-block: var(--section-y);
+  }
+
+  /* Fio de cabelo entre seções — separa sem pesar */
+  section + section::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-border) 25%,
+      var(--color-border) 75%,
+      transparent
+    );
+  }
+
+  #home {
+    padding-block: 0;
+  }
+
+  /* Foco visível de teclado em tudo que é interativo */
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-glow);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--bg-base);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+    border-radius: var(--radius-pill);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-primary);
+  }
+
+  ::selection {
+    background: rgb(59 130 246 / 0.35);
+    color: #fff;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   COMPONENTS — classes reutilizáveis
+   ═══════════════════════════════════════════════════════════ */
+@layer components {
+  /* ── Tipografia ── */
+  .headline {
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .lead {
+    font-size: var(--text-lead);
+    line-height: 1.75;
+    color: var(--color-text-muted);
+    text-wrap: pretty;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-feature-settings: 'ss01', 'zero';
+  }
+
+  /* Eyebrow / rótulo de seção — o "sotaque técnico" do site */
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-glow);
+    margin-bottom: var(--stack-xs);
+  }
+
+  .section-label::before {
+    content: '';
+    width: 1.75rem;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-primary));
+  }
+
+  .section-label.is-centered {
+    justify-content: center;
+  }
+
+  .section-label.is-centered::after {
+    content: '';
+    width: 1.75rem;
+    height: 1px;
+    background: linear-gradient(90deg, var(--color-primary), transparent);
+  }
+
+  .gradient-text {
+    background: linear-gradient(115deg, #93c5fd 0%, #3b82f6 45%, #22d3ee 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    width: 100%;
+    max-width: var(--shell);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Cabeçalho de seção — mesma distância até o conteúdo na página toda */
+  .section-head {
+    margin-bottom: var(--head-gap);
+  }
+
+  /* Variante com metadado à direita (contador de skills / projetos) */
+  .section-head.is-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-xs);
+  }
+
+  @media (min-width: 768px) {
+    .section-head.is-row {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--split-gap);
+    }
+  }
+
+  /* Grade de cards — auto-fill em vez de md:/lg: hardcoded */
+  .grid-cards {
+    display: grid;
+    gap: var(--grid-gap);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  }
+
+  /* Layout de duas colunas (texto + visual) */
+  .split {
+    display: grid;
+    gap: var(--split-gap);
+  }
+
+  /* Hero: o topo compensa a navbar fixa. Valores contidos de propósito —
+     com min-h-screen, padding generoso empurra o conteúdo para fora da
+     dobra em telas de notebook (~650px úteis). */
+  .hero-pad {
+    padding-top: calc(var(--nav-h) + clamp(1.5rem, 1rem + 2.5vw, 3.5rem));
+    padding-bottom: clamp(3rem, 2.5rem + 2vw, 5rem);
+  }
+
+  /* Pular para o conteúdo (teclado / leitor de tela) */
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transform: translateY(-160%);
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+
+  /* ── Superfícies ── */
+  .card {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    transition:
+      transform 0.35s var(--ease-out),
+      border-color 0.35s var(--ease-out),
+      box-shadow 0.35s var(--ease-out);
+  }
+
+  /* Filete superior que "acende" no hover.
+     top: 0 (e não -1px) para não ser cortado em cards com overflow: hidden. */
+  .card::after {
+    content: '';
+    position: absolute;
+    inset-inline: 1.25rem;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-glow), transparent);
+    opacity: 0;
+    transition: opacity 0.35s var(--ease-out);
+    pointer-events: none;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: var(--tint-line);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .card:hover::after {
+    opacity: 1;
+  }
+
+  .glass {
+    background: rgb(10 10 15 / 0.72);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* Moldura com borda em gradiente (1px real, sem hack de sombra) */
+  .frame-gradient {
+    position: relative;
+    border-radius: var(--radius-xl);
+    padding: 1px;
+    background: linear-gradient(
+      145deg,
+      rgb(96 165 250 / 0.55),
+      rgb(59 130 246 / 0.12) 40%,
+      rgb(34 211 238 / 0.35)
+    );
+  }
+
+  /* Grade de "ficha técnica" — hairlines via gap, sem bordas duplicadas */
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--color-border);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .spec-cell {
+    background: var(--bg-elevated);
+    padding: var(--card-pad);
+    transition: background 0.3s var(--ease-out);
+  }
+
+  .spec-cell:hover {
+    background: var(--bg-card);
+  }
+
+  /* Linha do "matrix" de skills — ritmo editorial, não card */
+  .rail-row {
+    display: grid;
+    gap: var(--stack-sm) var(--split-gap);
+    padding-block: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .rail-row:last-child {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  @media (min-width: 768px) {
+    .rail-row {
+      grid-template-columns: minmax(9rem, 15rem) 1fr;
+      align-items: start;
+    }
+  }
+
+  /* ── Botões ── */
+  .btn-primary,
+  .btn-outline,
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 0.8rem 1.6rem;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform 0.25s var(--ease-out),
+      background 0.25s var(--ease-out),
+      border-color 0.25s var(--ease-out),
+      box-shadow 0.25s var(--ease-out),
+      color 0.25s var(--ease-out);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--color-primary), #2f6fe0);
+    color: #fff;
+    box-shadow: 0 6px 20px -6px rgb(59 130 246 / 0.55);
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #4d8dfa, var(--color-primary-hover));
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px -10px rgb(59 130 246 / 0.75);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-text);
+    border-color: var(--color-border-strong);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--tint-line);
+    background: var(--tint-1);
+    color: var(--color-glow);
+    transform: translateY(-2px);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-text-muted);
+    padding-inline: 0.75rem;
+  }
+
+  .btn-ghost:hover {
+    color: var(--color-glow);
+  }
+
+  .btn-primary:active,
+  .btn-outline:active,
+  .btn-ghost:active {
+    transform: translateY(0);
+  }
+
+  .btn-primary svg,
+  .btn-outline svg,
+  .link-arrow svg {
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    transition: color 0.25s var(--ease-out);
+  }
+
+  .link-arrow:hover {
+    color: var(--color-glow);
+  }
+
+  .link-arrow:hover svg {
+    transform: translateX(3px);
+  }
+
+  /* ── Chips / tags ── */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    background: var(--tint-2);
+    border: 1px solid var(--tint-3);
+    color: var(--color-glow);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    border-radius: var(--radius-pill);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition:
+      border-color 0.3s var(--ease-out),
+      background 0.3s var(--ease-out),
+      color 0.3s var(--ease-out),
+      transform 0.3s var(--ease-out);
+  }
+
+  .chip:hover {
+    border-color: var(--tint-line);
+    background: var(--tint-1);
+    color: var(--color-text);
+    transform: translateY(-2px);
+  }
+
+  /* Indicador "disponível" */
+  .badge-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-pill);
+    background: rgb(21 21 31 / 0.92);
+    border: 1px solid var(--color-border-strong);
+    backdrop-filter: blur(8px);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .badge-live .dot {
+    position: relative;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-success);
+    flex-shrink: 0;
+  }
+
+  .badge-live .dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-success);
+    animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  /* ── Formulário ── */
+  .field {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    background: var(--bg-inset);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    transition:
+      border-color 0.25s var(--ease-out),
+      box-shadow 0.25s var(--ease-out),
+      background 0.25s var(--ease-out);
+  }
+
+  .field::placeholder {
+    color: var(--color-text-dim);
+  }
+
+  .field:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    background: var(--bg-card);
+    box-shadow: 0 0 0 3px var(--tint-2);
+  }
+
+  .field:focus-visible {
+    outline: none;
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  /* ── Texturas de fundo ── */
+  .grid-bg {
+    background-image:
+      linear-gradient(rgb(59 130 246 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(59 130 246 / 0.045) 1px, transparent 1px);
+    background-size: 54px 54px;
+    /* A máscara evita a "gaiola" de grade batendo nas bordas */
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 40%, #000 30%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 40%, #000 30%, transparent 100%);
+  }
+
+  .glow-blue {
+    box-shadow: var(--shadow-glow);
+  }
+
+  .animate-float {
+    animation: float 4s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 4s ease-in-out infinite;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   KEYFRAMES (não participam de camadas)
+   ═══════════════════════════════════════════════════════════ */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NOME DO HERO (FoldText) — sem camada de propósito
+
+   FoldText.css entra sem camada (é import de componente), e regra
+   sem camada vence qualquer @layer. Estes ajustes precisam morar
+   aqui fora para conseguir sobrescrevê-lo.
+   ═══════════════════════════════════════════════════════════ */
+.hero-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.24em;
+}
+
+.hero-name .fold-text {
+  /* Tracking e leading vêm do <h1>, não do componente. */
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
+/* Cada letra tem transform 3D próprio, e transform isola o fundo do
+   ancestral — então o degradê não pode vir do .gradient-text do <h1>:
+   ele vai peça por peça. */
+.hero-name .fold-text-piece {
+  background: linear-gradient(115deg, #93c5fd 0%, #3b82f6 45%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  /* O GSAP só zera a opacidade no useEffect, depois do primeiro paint —
+     sem isto o nome pisca inteiro antes de começar a dobrar. */
+  opacity: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MOVIMENTO REDUZIDO — sem camada de propósito: precisa vencer tudo
+   ═══════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .card:hover,
+  .chip:hover,
+  .btn-primary:hover,
+  .btn-outline:hover {
+    transform: none;
+  }
+}
