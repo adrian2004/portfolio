@@ -1,5 +1,6 @@
 import { useLanguage } from '../context/LanguageContext';
-import { useFadeInUp } from '../hooks/useScrollAnimation';
+import { useFadeInUp, usePrefersReducedMotion } from '../hooks/useScrollAnimation';
+import LogoLoop from './LogoLoop';
 
 // Ícones por tecnologia
 const TechIcon = ({ name }) => {
@@ -94,6 +95,8 @@ const TechIcon = ({ name }) => {
   );
 };
 
+/* As categorias não organizam mais o layout — sobraram como legenda acima
+   da fita e como fonte do contador. A ordem aqui é a ordem da fita. */
 const skillCategories = [
   { id: 'infra', skills: ['Linux', 'Windows', 'Zabbix', 'Grafana'] },
   { id: 'cloud', skills: ['Oracle Cloud', 'AWS'] },
@@ -101,16 +104,40 @@ const skillCategories = [
   { id: 'containers', skills: ['Docker', 'Kubernetes'] },
 ];
 
+/* Os chips viram os "logos" da fita. Montados aqui, no escopo do módulo: o
+   LogoLoop é memo e recalcula cópias/medidas sempre que o array muda —
+   construir a lista dentro do render remontaria a fita a cada troca de
+   idioma. Os nomes das skills não são traduzidos, então nada se perde. */
+const SKILL_LOGOS = skillCategories.flatMap((cat) =>
+  cat.skills.map((skill) => ({
+    node: (
+      <span className="chip">
+        <TechIcon name={skill} />
+        {skill}
+      </span>
+    ),
+    title: skill,
+    ariaLabel: skill,
+  }))
+);
+
 export default function Skills() {
   const { t } = useLanguage();
   const sectionRef = useFadeInUp('.skill-anim', { stagger: 0.08 });
+  /* Movimento reduzido não para a fita — ela é o conteúdo, parada esconde
+     metade das competências fora do recorte. Anda devagar, como o fade
+     curto de useFadeInUp. */
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <section id="skills" style={{ background: 'var(--bg-primary)' }}>
       <div className="shell" ref={sectionRef}>
         {/* Cabeçalho alinhado à esquerda: quebra a monotonia dos títulos centralizados */}
         <div className="section-head is-row">
-          <div>
+          {/* max-w-2xl: mesma medida de coluna do cabeçalho de Portfólio e
+              Contato — sem ela o título desta seção era o único a poder
+              esticar até os 80rem do shell. */}
+          <div className="max-w-2xl">
             <p className="skill-anim section-label">{t.skills.section_label}</p>
             <h2 className="skill-anim headline">{t.skills.headline}</h2>
           </div>
@@ -120,27 +147,36 @@ export default function Skills() {
           </p>
         </div>
 
-        {/* Matriz em linhas — rótulo à esquerda, chips à direita */}
-        <div>
+        {/* As frentes de trabalho viram legenda: dizem o que a fita cobre
+            sem fatiá-la em quatro trilhas. */}
+        <ul className="skill-anim mb-[var(--stack-md)] flex flex-wrap items-center gap-x-[var(--stack-lg)] gap-y-[var(--stack-xs)]">
           {skillCategories.map((cat) => (
-            <div key={cat.id} className="skill-anim rail-row">
-              <h3
-                className="mono flex items-center gap-3 pt-1 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-glow)]"
-              >
-                <span className="h-1.5 w-1.5 rotate-45 bg-[var(--color-primary)]" aria-hidden="true" />
-                {t.skills.categories[cat.id]}
-              </h3>
-
-              <div className="flex flex-wrap gap-2.5">
-                {cat.skills.map((skill) => (
-                  <span key={skill} className="chip">
-                    <TechIcon name={skill} />
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <li
+              key={cat.id}
+              className="mono flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-glow)]"
+            >
+              <span className="h-1.5 w-1.5 rotate-45 bg-[var(--color-primary)]" aria-hidden="true" />
+              {t.skills.categories[cat.id]}
+            </li>
           ))}
+        </ul>
+
+        {/* Fita única com todas as competências. `fadeOutColor` acompanha o
+            fundo da seção para o corte nas bordas parecer dissolução, não
+            um retângulo cortado. */}
+        <div className="skill-anim skills-strip">
+          <LogoLoop
+            logos={SKILL_LOGOS}
+            speed={reducedMotion ? 18 : 42}
+            direction="left"
+            logoHeight={22}
+            gap={12}
+            hoverSpeed={0}
+            fadeOut
+            fadeOutColor="var(--bg-primary)"
+            ariaLabel={t.skills.headline}
+            className="skills-loop"
+          />
         </div>
       </div>
     </section>

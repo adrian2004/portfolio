@@ -28,7 +28,10 @@ export default function Services() {
 
   return (
     <section id="services" style={{ background: 'var(--bg-card)' }}>
-      <div className="shell max-w-4xl" ref={sectionRef}>
+      {/* Sem `max-w-4xl`: aquele limite estreitava o shell para 56rem e o
+          `margin-inline: auto` centralizava o bloco, então esta era a única
+          seção cujo texto começava recuado em relação às outras. */}
+      <div className="shell" ref={sectionRef}>
         <p className="service-anim section-label">{t.services.section_label}</p>
 
         {/* A seção inteira é o carrossel: o texto fixo é o prefixo e o badge

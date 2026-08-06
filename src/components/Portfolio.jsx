@@ -22,7 +22,7 @@ function ProjectThumbnail({ id }) {
 
   return (
     <div
-      className="relative flex h-40 items-center justify-center overflow-hidden"
+      className="relative flex h-32 items-center justify-center overflow-hidden"
       style={{
         background: `radial-gradient(120% 100% at 50% 0%, rgba(${rgb},0.16) 0%, var(--bg-inset) 68%)`,
       }}
@@ -39,14 +39,14 @@ function ProjectThumbnail({ id }) {
       </svg>
 
       <div
-        className="relative flex h-14 w-14 items-center justify-center rounded-2xl"
+        className="relative flex h-12 w-12 items-center justify-center rounded-2xl"
         style={{
           background: `rgba(${rgb},0.14)`,
           border: `1px solid rgba(${rgb},0.32)`,
           boxShadow: `0 0 32px rgba(${rgb},0.18)`,
         }}
       >
-        <Icon size={26} style={{ color: `rgb(${rgb})` }} strokeWidth={1.6} />
+        <Icon size={22} style={{ color: `rgb(${rgb})` }} strokeWidth={1.6} />
       </div>
 
       {/* Fio de acento na base do thumbnail */}
@@ -84,7 +84,9 @@ export default function Portfolio() {
             >
               <ProjectThumbnail id={project.id} />
 
-              <div className="flex flex-1 flex-col p-[var(--card-pad)]">
+              {/* Padding menor que o --card-pad cheio: com a coluna mais
+                  estreita, a moldura inteira comeria a linha de texto. */}
+              <div className="flex flex-1 flex-col p-[calc(var(--card-pad)*0.85)]">
                 <h3
                   className="mb-[var(--stack-xs)] font-bold"
                   style={{
@@ -96,19 +98,9 @@ export default function Portfolio() {
                   {project.title}
                 </h3>
 
-                <p className="mb-[var(--stack-sm)] text-sm leading-relaxed text-[var(--color-text-muted)]">
+                <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
                   {project.description}
                 </p>
-
-                {/* As tags fecham o card: sem CTA, elas são o último elemento
-                    e ficam coladas na base para os cards terminarem alinhados. */}
-                <div className="mt-auto flex flex-wrap gap-2">
-                  {project.tags.map((tag) => (
-                    <span key={tag} className="tag">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
               </div>
             </article>
           ))}

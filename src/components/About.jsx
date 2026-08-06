@@ -29,13 +29,19 @@ export default function About() {
   return (
     <section id="about" style={{ background: 'var(--bg-card)' }}>
       <div className="shell" ref={sectionRef}>
-        <div className="split items-center lg:grid-cols-[1.1fr_0.9fr]">
+        {/* Cabeçalho como banda própria, igual a Skills, Portfólio e
+            Contato. Antes rótulo e título moravam dentro da coluna de
+            texto: com `items-center` o bloco inteiro flutuava no meio da
+            altura do grid, então esta era a única seção cujo título não
+            começava na mesma linha do topo das outras. */}
+        <div className="section-head max-w-2xl">
+          <p className="about-anim section-label">{t.about.section_label}</p>
+          <h2 className="about-anim headline">{t.about.headline}</h2>
+        </div>
+
+        <div className="split items-start lg:grid-cols-[1.1fr_0.9fr]">
           {/* Texto */}
           <div>
-            <p className="about-anim section-label">{t.about.section_label}</p>
-
-            <h2 className="about-anim headline mb-[var(--stack-sm)]">{t.about.headline}</h2>
-
             {/* Barra lateral no primeiro parágrafo: cria entrada de leitura */}
             <p
               className="about-anim lead mb-[var(--stack-sm)] border-l-2 pl-5 text-[var(--color-text-soft)]"

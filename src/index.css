@@ -161,18 +161,22 @@
     padding-block: var(--section-y);
   }
 
-  /* Fio de cabelo entre seções — separa sem pesar */
+  /* Fio de cabelo entre seções — só o suficiente para o olho registrar a
+     troca. Antes era um platô opaco de 25% a 75% encostando nas bordas da
+     janela: lia como régua fatiando a página em blocos soltos. Agora tem
+     pico único no centro, meia opacidade e recuo até a coluna de conteúdo,
+     então as seções se encadeiam em vez de se separarem. O contraste real
+     entre elas já vem da alternância de fundo. */
   section + section::before {
     content: '';
     position: absolute;
-    inset-inline: 0;
+    inset-inline: var(--gutter);
     top: 0;
     height: 1px;
     background: linear-gradient(
       90deg,
       transparent,
-      var(--color-border) 25%,
-      var(--color-border) 75%,
+      color-mix(in oklab, var(--color-border) 55%, transparent) 50%,
       transparent
     );
   }
@@ -307,10 +311,13 @@
   }
 
   /* Grade de cards — auto-fill em vez de md:/lg: hardcoded */
+  /* 17rem em vez de 19rem: cabem quatro colunas nos 80rem do shell, então
+     os sete projetos fecham em 4+3 em vez de 3+3+1 — some a fileira final
+     com um card sozinho, e cada card fica menor. */
   .grid-cards {
     display: grid;
     gap: var(--grid-gap);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   }
 
   /* Layout de duas colunas (texto + visual) */
@@ -424,24 +431,6 @@
     background: var(--bg-card);
   }
 
-  /* Linha do "matrix" de skills — ritmo editorial, não card */
-  .rail-row {
-    display: grid;
-    gap: var(--stack-sm) var(--split-gap);
-    padding-block: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .rail-row:last-child {
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  @media (min-width: 768px) {
-    .rail-row {
-      grid-template-columns: minmax(9rem, 15rem) 1fr;
-      align-items: start;
-    }
-  }
 
   /* ── Botões ── */
   .btn-primary,
@@ -759,11 +748,54 @@
   flex-wrap: nowrap !important;
 }
 
+/* O prefixo e o badge disputavam a mesma linha via flex-wrap: palavras
+   curtas ("Cloud") ainda cabiam ao lado do texto fixo, as longas
+   ("Monitoramento", "Servidores") pulavam para baixo — a cada rotação a
+   seção alternava entre uma e duas linhas e mudava de altura. O badge
+   passa a ter linha própria sempre, então o bloco fica estável. */
+.services-rotator > span {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  flex-wrap: nowrap !important;
+}
+
+/* `white-space: pre` (inline, do componente) impedia o prefixo de quebrar
+   em telas estreitas e ele vazava a lateral. `pre-wrap` mantém os espaços
+   e libera a quebra natural. */
+.services-rotator > span > span:first-child {
+  white-space: pre-wrap !important;
+}
+
 /* Mesmo degradê do nome no hero (.gradient-text), agora como fundo do
    badge — no lugar do azul chapado, que destoava da paleta. */
 .services-rotator > span > span:last-child {
   background-image: linear-gradient(115deg, #93c5fd 0%, #3b82f6 45%, #22d3ee 100%);
   box-shadow: 0 14px 38px -14px rgb(59 130 246 / 0.55);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FITA DE SKILLS (LogoLoop / React Bits)
+   ═══════════════════════════════════════════════════════════ */
+
+/* A faixa da fita: mesmo par de fios do separador de seção, na mesma
+   intensidade. Com o fio cheio de antes, a linha mais forte da página
+   estava aqui — e ainda desalinhada, porque ela para na coluna de
+   conteúdo e o separador atravessa a janela. */
+.skills-strip {
+  padding-block: var(--stack-md);
+  border-block: 1px solid color-mix(in oklab, var(--color-border) 55%, transparent);
+}
+
+/* O chip sobe 2px no hover e o recorte da fita cortaria esse movimento —
+   o padding abre o espaço por dentro do overflow. */
+.skills-loop {
+  padding-block: 4px;
+}
+
+/* `.logoloop__item` herda font-size do --logoloop-logoHeight (pensado para
+   <img>); aqui o conteúdo é texto e quem manda no tamanho é o .chip. */
+.skills-loop .logoloop__item {
+  font-size: 1rem;
 }
 
 /* ═══════════════════════════════════════════════════════════
