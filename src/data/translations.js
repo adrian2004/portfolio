@@ -53,49 +53,15 @@ const translations = {
     services: {
       section_label: 'SERVIÇOS',
       headline: 'O que posso fazer por você',
-      items: [
-        {
-          id: 'hardening',
-          title: 'Hardening & Segurança',
-          description:
-            'Fortalecimento de sistemas operacionais, servidores e serviços reduzindo a superfície de ataque.',
-        },
-        {
-          id: 'servers',
-          title: 'Gestão de Servidores',
-          description:
-            'Administração de servidores Linux e Windows Server em ambientes de alta disponibilidade.',
-        },
-        {
-          id: 'cloud',
-          title: 'Cloud Oracle (OCI)',
-          description:
-            'Implantação e gestão de recursos na Oracle Cloud Infrastructure com foco em segurança e custo.',
-        },
-        {
-          id: 'siem',
-          title: 'SIEM & SOC',
-          description:
-            'Monitoramento contínuo de eventos de segurança, correlação de logs e resposta a incidentes.',
-        },
-        {
-          id: 'monitoring',
-          title: 'Monitoramento',
-          description:
-            'Implementação de stacks de monitoramento com Zabbix e Grafana para visibilidade total do ambiente.',
-        },
-        {
-          id: 'containers',
-          title: 'Containerização',
-          description:
-            'Orquestração de containers com Docker e Kubernetes para ambientes escaláveis e resilientes.',
-        },
-        {
-          id: 'postgres',
-          title: 'Banco de Dados PostgreSQL',
-          description:
-            'Hardening, tuning e administração de PostgreSQL — desempenho, disponibilidade e segurança dos dados.',
-        },
+      rotator: [
+        'Hardening',
+        'Servidores',
+        'Cloud',
+        'SIEM/SOC',
+        'Monitoramento',
+        'Containers',
+        'PostgreSQL',
+        'Compliance',
       ],
     },
     portfolio: {
@@ -242,49 +208,15 @@ const translations = {
     services: {
       section_label: 'SERVICES',
       headline: 'What I can do for you',
-      items: [
-        {
-          id: 'hardening',
-          title: 'Hardening & Security',
-          description:
-            'Strengthening operating systems, servers, and services by reducing the attack surface.',
-        },
-        {
-          id: 'servers',
-          title: 'Server Management',
-          description:
-            'Administration of Linux and Windows Server environments with high availability.',
-        },
-        {
-          id: 'cloud',
-          title: 'Oracle Cloud (OCI)',
-          description:
-            'Deployment and management of Oracle Cloud Infrastructure resources with a focus on security and cost.',
-        },
-        {
-          id: 'siem',
-          title: 'SIEM & SOC',
-          description:
-            'Continuous monitoring of security events, log correlation, and incident response.',
-        },
-        {
-          id: 'monitoring',
-          title: 'Monitoring',
-          description:
-            'Implementation of monitoring stacks with Zabbix and Grafana for full environment visibility.',
-        },
-        {
-          id: 'containers',
-          title: 'Containerization',
-          description:
-            'Container orchestration with Docker and Kubernetes for scalable and resilient environments.',
-        },
-        {
-          id: 'postgres',
-          title: 'PostgreSQL Databases',
-          description:
-            'PostgreSQL hardening, tuning and administration — performance, availability and data security.',
-        },
+      rotator: [
+        'Hardening',
+        'Servers',
+        'Cloud',
+        'SIEM/SOC',
+        'Monitoring',
+        'Containers',
+        'PostgreSQL',
+        'Compliance',
       ],
     },
     portfolio: {

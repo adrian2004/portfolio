@@ -1,80 +1,57 @@
-import { Shield, Server, Cloud, Activity, BarChart2, Box, Database } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useFadeInUp } from '../hooks/useScrollAnimation';
+import TextCarousel from './TextCarousel';
 
-const serviceIcons = {
-  hardening: Shield,
-  servers: Server,
-  cloud: Cloud,
-  siem: Activity,
-  monitoring: BarChart2,
-  containers: Box,
-  postgres: Database,
+/* Fora do componente de propósito: `font` e `transition` entram no array de
+   dependências dos efeitos do TextCarousel. Literais inline seriam objetos
+   novos a cada render e reiniciariam o intervalo de rotação. */
+const CAROUSEL_FONT = {
+  fontFamily: 'var(--font-display)',
+  fontSize: 'var(--text-h2)',
+  fontWeight: 800,
+  letterSpacing: '-0.03em',
+  lineHeight: 1.05,
+  textAlign: 'left',
+};
+
+const CAROUSEL_TRANSITION = {
+  type: 'tween',
+  duration: 0.5,
+  delay: 0,
+  ease: 'easeOut',
+  staggerChildren: 0.03,
 };
 
 export default function Services() {
   const { t } = useLanguage();
-  const sectionRef = useFadeInUp('.service-anim', { stagger: 0.09 });
+  const sectionRef = useFadeInUp('.service-anim', { stagger: 0.14 });
 
   return (
     <section id="services" style={{ background: 'var(--bg-card)' }}>
-      <div className="shell" ref={sectionRef}>
-        <div className="section-head max-w-2xl">
-          <p className="service-anim section-label">{t.services.section_label}</p>
-          <h2 className="service-anim headline">{t.services.headline}</h2>
-        </div>
+      <div className="shell max-w-4xl" ref={sectionRef}>
+        <p className="service-anim section-label">{t.services.section_label}</p>
 
-        <div className="grid-cards">
-          {t.services.items.map((service, index) => {
-            const Icon = serviceIcons[service.id] || Shield;
-            return (
-              <article
-                key={service.id}
-                id={`service-${service.id}`}
-                className="service-anim card group relative overflow-hidden p-[var(--card-pad)]"
-              >
-                {/* Índice em mono — ancora a leitura e dá ordem à grade */}
-                <span
-                  className="mono pointer-events-none absolute right-[var(--card-pad)] top-[var(--card-pad)] text-xs font-semibold text-[var(--color-text-dim)] transition-colors duration-300 group-hover:text-[var(--color-glow)]"
-                  aria-hidden="true"
-                >
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                  aria-hidden="true"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse at top left, rgba(59,130,246,0.08) 0%, transparent 65%)',
-                  }}
-                />
-
-                <div
-                  className="relative mb-[var(--stack-sm)] flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105"
-                  style={{ background: 'var(--tint-2)', border: '1px solid var(--tint-3)' }}
-                >
-                  <Icon size={22} className="text-[var(--color-primary)]" aria-hidden="true" />
-                </div>
-
-                <h3
-                  className="relative mb-[var(--stack-xs)] font-bold transition-colors duration-300 group-hover:text-[var(--color-glow)]"
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: 'var(--text-h3)',
-                    letterSpacing: '-0.015em',
-                  }}
-                >
-                  {service.title}
-                </h3>
-
-                <p className="relative text-sm leading-relaxed text-[var(--color-text-muted)]">
-                  {service.description}
-                </p>
-              </article>
-            );
-          })}
-        </div>
+        {/* A seção inteira é o carrossel: o texto fixo é o prefixo e o badge
+            rotaciona pelas frentes de trabalho. O degradê do badge e o
+            nowrap do conteúdo ficam no index.css (.services-rotator) — o
+            componente escreve tudo em style inline. */}
+        <h2 className="service-anim services-rotator">
+          <TextCarousel
+            prefix={t.services.headline}
+            texts={t.services.rotator}
+            font={CAROUSEL_FONT}
+            transition={CAROUSEL_TRANSITION}
+            color="var(--bg-primary)"
+            prefixColor="var(--color-text)"
+            badgeBackground="transparent"
+            badgeRadius={14}
+            badgePaddingX={20}
+            badgePaddingY={6}
+            gap={14}
+            splitBy="characters"
+            staggerFrom="first"
+          />
+        </h2>
       </div>
     </section>
   );

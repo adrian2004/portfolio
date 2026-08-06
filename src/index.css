@@ -744,6 +744,29 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
+   CARROSSEL DE SERVIÇOS (TextCarousel / Originkit)
+
+   O componente escreve toda a aparência em style inline, e inline vence
+   qualquer folha de estilo — por isso os ajustes daqui precisam de
+   !important e ficam fora de camada.
+   ═══════════════════════════════════════════════════════════ */
+
+/* O conteúdo do badge não pode quebrar: a largura do badge é animada a
+   partir do scrollWidth do conteúdo, e conteúdo já quebrado mede menos —
+   o badge encolhe e o texto fica preso em duas linhas (era o caso de
+   "SIEM & SOC", que o componente separa em três itens flex). */
+.services-rotator [aria-hidden='true'] {
+  flex-wrap: nowrap !important;
+}
+
+/* Mesmo degradê do nome no hero (.gradient-text), agora como fundo do
+   badge — no lugar do azul chapado, que destoava da paleta. */
+.services-rotator > span > span:last-child {
+  background-image: linear-gradient(115deg, #93c5fd 0%, #3b82f6 45%, #22d3ee 100%);
+  box-shadow: 0 14px 38px -14px rgb(59 130 246 / 0.55);
+}
+
+/* ═══════════════════════════════════════════════════════════
    MOVIMENTO REDUZIDO — sem camada de propósito: precisa vencer tudo
    ═══════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
