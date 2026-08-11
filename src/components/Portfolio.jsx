@@ -1,24 +1,27 @@
-import { Boxes, ClipboardCheck, Cloud, Database, Gauge, Radar, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useFadeInUp } from '../hooks/useScrollAnimation';
+import ProjectDiagram from './projectDiagrams';
 
 // Acento por projeto (chaveado pelo id, não pela posição: reordenar a lista
 // no translations.js não embaralha as cores). rgb em triplet para montar
 // rgba() sem cadeia de ternários.
 const ACCENTS = {
-  audit: { rgb: '245,158,11', icon: ClipboardCheck },
-  monitoring: { rgb: '52,211,153', icon: Gauge },
-  siem: { rgb: '34,211,238', icon: Radar },
-  postgres: { rgb: '96,165,250', icon: Database },
-  containers: { rgb: '59,130,246', icon: Boxes },
-  hardening: { rgb: '139,92,246', icon: ShieldCheck },
-  cloudcost: { rgb: '56,189,248', icon: Cloud },
+  audit: { rgb: '245,158,11' },
+  monitoring: { rgb: '52,211,153' },
+  siem: { rgb: '34,211,238' },
+  postgres: { rgb: '96,165,250' },
+  /* Ciano-esverdeado: separa da carta de PostgreSQL logo acima na grade sem
+     sair da paleta. */
+  replication: { rgb: '45,212,191' },
+  containers: { rgb: '59,130,246' },
+  hardening: { rgb: '139,92,246' },
+  cloudcost: { rgb: '56,189,248' },
 };
 
-const FALLBACK_ACCENT = { rgb: '59,130,246', icon: Boxes };
+const FALLBACK_ACCENT = { rgb: '59,130,246' };
 
 function ProjectThumbnail({ id }) {
-  const { rgb, icon: Icon } = ACCENTS[id] || FALLBACK_ACCENT;
+  const { rgb } = ACCENTS[id] || FALLBACK_ACCENT;
 
   return (
     <div
@@ -38,15 +41,10 @@ function ProjectThumbnail({ id }) {
         <rect width="100%" height="100%" fill={`url(#grid-${id})`} />
       </svg>
 
-      <div
-        className="relative flex h-12 w-12 items-center justify-center rounded-2xl"
-        style={{
-          background: `rgba(${rgb},0.14)`,
-          border: `1px solid rgba(${rgb},0.32)`,
-          boxShadow: `0 0 32px rgba(${rgb},0.18)`,
-        }}
-      >
-        <Icon size={22} style={{ color: `rgb(${rgb})` }} strokeWidth={1.6} />
+      {/* O esquema no lugar do chip de ícone: os dois juntos diriam a mesma
+          coisa duas vezes, e o desenho é o que diferencia um card do outro. */}
+      <div className="relative flex h-full w-full items-center justify-center p-4">
+        <ProjectDiagram id={id} rgb={rgb} />
       </div>
 
       {/* Fio de acento na base do thumbnail */}

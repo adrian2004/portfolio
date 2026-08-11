@@ -98,6 +98,13 @@ const translations = {
           tags: ['PostgreSQL', 'Hardening', 'Performance'],
         },
         {
+          id: 'replication',
+          title: 'Replicação Física de PostgreSQL com Failover',
+          description:
+            'Implementação de replicação física em streaming com standby, failover e redundância dos dados, mantendo o banco disponível na falha do nó primário.',
+          tags: ['PostgreSQL', 'Replicação', 'Alta Disponibilidade'],
+        },
+        {
           id: 'containers',
           title: 'Ambiente Conteinerizado com Docker',
           description:
@@ -251,6 +258,13 @@ const translations = {
           description:
             'Hardening and fine-tuning of PostgreSQL databases, improving performance and reducing the attack surface.',
           tags: ['PostgreSQL', 'Hardening', 'Performance'],
+        },
+        {
+          id: 'replication',
+          title: 'PostgreSQL Physical Replication with Failover',
+          description:
+            'Physical streaming replication with a standby node, failover and data redundancy, keeping the database available when the primary fails.',
+          tags: ['PostgreSQL', 'Replication', 'High Availability'],
         },
         {
           id: 'containers',
