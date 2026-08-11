@@ -277,6 +277,9 @@ export default function RotatingText({
 
     const enterChars = content.querySelectorAll<HTMLElement>(".char");
     if (enterChars.length === 0) {
+      /* Sem letras não há animação, mas a camada nasce invisível (ver o
+         `opacity: 0` no JSX): sem revelar aqui, o texto nunca apareceria. */
+      gsap.set(content, { opacity: 1 });
       isAnimating.current = false;
       return;
     }
@@ -287,18 +290,18 @@ export default function RotatingText({
     gsap.killTweensOf(enterChars);
     if (exitChars) gsap.killTweensOf(exitChars);
 
-    /* Esconde a palavra que entra AGORA, ainda dentro do layout effect —
-       antes de o navegador pintar o render que acabou de montá-la.
-       Deixar isso para o `from` de um fromTo não serve: a entrada começa
-       depois do zero da timeline (ver `overlap`) e, enquanto a playhead não
-       chega nela, o alvo fica no estado de repouso. Era o pisco da próxima
-       palavra no lugar final antes de a atual subir. */
+    /* Estado inicial das letras que entram. A camada em volta já nasce com
+       opacity: 0 pelo JSX, então este `set` não corre contra a pintura: mesmo
+       que o navegador pinte o commit antes deste efeito rodar, não há nada
+       visível para piscar. Depender só do timing do layout effect foi o que
+       falhou no build de produção. */
     gsap.set(enterChars, {
       yPercent: travel,
       rotationX: -spin,
       transformPerspective: perspective,
       opacity: 0,
     });
+    gsap.set(content, { opacity: 1 });
 
     const enterDuration = transition.duration ?? 0.45;
     const enterStagger = transition.staggerChildren ?? 0.03;
@@ -531,7 +534,18 @@ export default function RotatingText({
           </span>
         ) : null}
 
+        {/* `key` por palavra de propósito: força um nó novo a cada troca, e com
+            isso o React reaplica o `opacity: 0` abaixo na criação do elemento.
+            Sem a key o React reusaria o span, veria a mesma prop de estilo e
+            não escreveria nada — o elemento ficaria com o opacity: 1 que o
+            GSAP deixou no ciclo anterior, e a proteção não existiria.
+
+            Medido no build de produção: a palavra que entra chega a ser
+            pintada em repouso e opaca por 1-2 quadros antes deste efeito
+            rodar, sobreposta à que está saindo. Nascendo invisível, esse
+            quadro não mostra nada em vez de mostrar as duas palavras. */}
         <span
+          key={currentTextIndex}
           ref={contentRef}
           aria-hidden="true"
           style={{
@@ -540,6 +554,7 @@ export default function RotatingText({
             flexDirection: splitBy === "lines" ? "column" : "row",
             whiteSpace: "nowrap",
             position: "relative",
+            opacity: 0,
           }}
         >
           <Letters elements={elements} keyPrefix={`${currentTextIndex}`} />
