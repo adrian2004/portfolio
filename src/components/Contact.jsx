@@ -1,14 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useFadeInUp } from '../hooks/useScrollAnimation';
 import { CONTACT } from '../data/profile';
+import { CONTACT_PREFILL } from '../data/events';
 
 export default function Contact() {
   const { t } = useLanguage();
   const sectionRef = useFadeInUp('.contact-anim', { stagger: 0.12 });
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
+
+  /* "Falar sobre esse projeto", lá no modal do portfólio, chega aqui: a
+     mensagem já vem escrita e o visitante só completa nome e email. O
+     `sent` volta a false porque o painel de sucesso pode estar na tela de
+     um envio anterior — e ele esconde o formulário inteiro. */
+  useEffect(() => {
+    const onPrefill = (event) => {
+      setForm((prev) => ({ ...prev, message: event.detail.message }));
+      setSent(false);
+    };
+
+    window.addEventListener(CONTACT_PREFILL, onPrefill);
+    return () => window.removeEventListener(CONTACT_PREFILL, onPrefill);
+  }, []);
 
   const handleChange = (event) => {
     const { name, value } = event.target;

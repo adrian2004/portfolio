@@ -23,7 +23,9 @@ export default function Footer() {
       />
 
       {/* Topo generoso (é a transição vindo do Contato) e base curta — a
-          página acaba ali, não precisa de 5rem de vazio depois do © */}
+          página acaba ali, não precisa de 5rem de vazio depois do ©.
+          O pb casa com o pt da barra inferior: o © fica centrado na faixa
+          abaixo do fio, sem sobrar nem faltar ar no fim da página. */}
       <div className="shell pb-[var(--stack-md)] pt-[clamp(3.5rem,2.75rem+2.5vw,5rem)]">
         <div className="grid gap-[var(--split-gap)] md:grid-cols-[1.4fr_1.1fr_1.15fr]">
           {/* ── Marca ── */}
@@ -46,14 +48,9 @@ export default function Footer() {
 
             {/* Texto próprio do rodapé — antes repetia o parágrafo do hero,
                 a mesma frase duas vezes na mesma página. */}
-            <p className="mb-[var(--stack-sm)] max-w-xs text-sm leading-relaxed text-[var(--color-text-muted)]">
+            <p className="max-w-xs text-sm leading-relaxed text-[var(--color-text-muted)]">
               {t.footer.tagline}
             </p>
-
-            <span className="badge-live">
-              <span className="dot" />
-              <span className="text-[var(--color-text)]">{t.hero.available}</span>
-            </span>
           </div>
 
           {/* ── Navegação ── */}
@@ -125,7 +122,7 @@ export default function Footer() {
         </div>
 
         {/* ── Barra inferior ── */}
-        <div className="mt-[var(--stack-md)] flex flex-col items-center justify-between gap-4 border-t border-[var(--color-border)] pt-[var(--stack-sm)] sm:flex-row">
+        <div className="mt-[var(--stack-lg)] flex flex-col items-center justify-between gap-4 border-t border-[var(--color-border)] pt-[var(--stack-md)] sm:flex-row">
           <p className="mono text-[0.7rem] text-[var(--color-text-dim)]">
             © {new Date().getFullYear()} {FULL_NAME} — {t.footer.rights}
           </p>

@@ -156,7 +156,10 @@
     text-wrap: balance;
   }
 
-  section {
+  /* `main > section` e não `section` solto: o respiro entre seções é do
+     ritmo da página, e um <section> aninhado — como os blocos do modal de
+     projeto — herdava 5rem de padding em cima e embaixo de cada um. */
+  main > section {
     position: relative;
     padding-block: var(--section-y);
   }
@@ -167,7 +170,7 @@
      pico único no centro, meia opacidade e recuo até a coluna de conteúdo,
      então as seções se encadeiam em vez de se separarem. O contraste real
      entre elas já vem da alternância de fundo. */
-  section + section::before {
+  main > section + section::before {
     content: '';
     position: absolute;
     inset-inline: var(--gutter);
@@ -183,6 +186,14 @@
 
   #home {
     padding-block: 0;
+  }
+
+  /* O navegador dá `cursor: default` a <button>, e o Preflight do Tailwind
+     não mexe nisso — só os .btn-* daqui pediam a mãozinha. Como o card do
+     portfólio virou botão, a regra sobe para a base e vale para todo mundo:
+     ícone da navbar, fechar do modal, setas. */
+  :where(button, [role='button']):not(:disabled) {
+    cursor: pointer;
   }
 
   /* Foco visível de teclado em tudo que é interativo */
@@ -563,38 +574,6 @@
     transform: translateY(-2px);
   }
 
-  /* Indicador "disponível" */
-  .badge-live {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 0.9rem;
-    border-radius: var(--radius-pill);
-    background: rgb(21 21 31 / 0.92);
-    border: 1px solid var(--color-border-strong);
-    backdrop-filter: blur(8px);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  .badge-live .dot {
-    position: relative;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--color-success);
-    flex-shrink: 0;
-  }
-
-  .badge-live .dot::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--color-success);
-    animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-  }
-
   /* ── Formulário ── */
   .field {
     width: 100%;
@@ -639,6 +618,99 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-text-muted);
+  }
+
+  /* O card inteiro abre o modal, mas quem recebe o clique é o botão do
+     título: um só ponto de tabulação por card, e o nome do projeto já é o
+     rótulo acessível do botão. O ::after estica a área clicável até as
+     bordas do card. */
+  .card-hit::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .card-hit:focus-visible {
+    outline: none;
+  }
+
+  /* O anel de foco contorna o card, não a palavra: é o card que age. */
+  .card:has(.card-hit:focus-visible) {
+    outline: 2px solid var(--color-glow);
+    outline-offset: 3px;
+  }
+
+  /* ── Modal de projeto ──
+     Só mora aqui o que utilitário não alcança: o próprio <dialog>, o
+     ::backdrop e a animação de abertura. O miolo do painel é montado com
+     utilitários no ProjectModal.jsx, como o resto dos componentes. */
+  .project-modal {
+    /* O <dialog> nativo nasce com largura de conteúdo, borda e padding do
+       agente de usuário — daí zerar tudo e medir por conta.
+       40rem e não mais: acima disso a linha de texto passa de ~80 caracteres
+       e a leitura começa a perder a próxima linha na volta. */
+    width: min(100% - 2 * var(--gutter), 40rem);
+    max-height: min(86vh, 50rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--bg-card);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lift);
+
+    /* Fechado é o estado base; [open] é o alvo. `allow-discrete` em
+       display/overlay é o que mantém o painel no top layer durante a saída
+       — sem isso ele sumiria no primeiro frame e só a entrada animaria. */
+    opacity: 0;
+    translate: 0 14px;
+    transition:
+      opacity 0.32s var(--ease-out),
+      translate 0.32s var(--ease-out),
+      overlay 0.32s var(--ease-out) allow-discrete,
+      display 0.32s var(--ease-out) allow-discrete;
+  }
+
+  /* `display` só no [open]: o `dialog:not([open]) { display: none }` do
+     agente de usuário é regra dele, e qualquer regra de autor a venceria —
+     declarar flex no seletor sem estado deixaria o modal visível fechado. */
+  .project-modal[open] {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* Estado de partida da abertura: sem isto o painel entra pronto, porque
+     um elemento que acabou de sair de display:none não tem "antes". */
+  @starting-style {
+    .project-modal[open] {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+
+  .project-modal::backdrop {
+    background: rgb(4 6 12 / 0);
+    backdrop-filter: blur(0px);
+    transition:
+      background 0.32s var(--ease-out),
+      backdrop-filter 0.32s var(--ease-out),
+      overlay 0.32s var(--ease-out) allow-discrete,
+      display 0.32s var(--ease-out) allow-discrete;
+  }
+
+  .project-modal[open]::backdrop {
+    background: rgb(4 6 12 / 0.74);
+    backdrop-filter: blur(7px);
+  }
+
+  @starting-style {
+    .project-modal[open]::backdrop {
+      background: rgb(4 6 12 / 0);
+      backdrop-filter: blur(0px);
+    }
   }
 
   /* ── Texturas de fundo ── */
@@ -687,14 +759,6 @@
   50% {
     opacity: 1;
     transform: scale(1.06);
-  }
-}
-
-@keyframes ping {
-  75%,
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
   }
 }
 
@@ -795,7 +859,10 @@
 
   *,
   *::before,
-  *::after {
+  *::after,
+  /* ::backdrop não é descendente de nada, então o seletor universal não o
+     alcança — sem esta linha o véu do modal continuaria animando sozinho. */
+  .project-modal::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -1,3 +1,4 @@
+import { Compass, Ear, MessageSquareText, UsersRound } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useFadeInUp, usePrefersReducedMotion } from '../hooks/useScrollAnimation';
 import LogoLoop from './LogoLoop';
@@ -104,6 +105,16 @@ const skillCategories = [
   { id: 'containers', skills: ['Docker', 'Kubernetes'] },
 ];
 
+/* Comportamentais: só o ícone mora aqui — título e frase vêm do
+   translations, e o id é a ponte entre os dois. A ordem daqui é a ordem
+   na grade. */
+const SOFT_SKILLS = [
+  { id: 'listening', Icon: Ear },
+  { id: 'communication', Icon: MessageSquareText },
+  { id: 'teamwork', Icon: UsersRound },
+  { id: 'product', Icon: Compass },
+];
+
 /* Os chips viram os "logos" da fita. Montados aqui, no escopo do módulo: o
    LogoLoop é memo e recalcula cópias/medidas sempre que o array muda —
    construir a lista dentro do render remontaria a fita a cada troca de
@@ -177,6 +188,38 @@ export default function Skills() {
             ariaLabel={t.skills.headline}
             className="skills-loop"
           />
+        </div>
+
+        {/* As comportamentais entram como bloco parado logo abaixo da fita:
+            o contraste com o movimento é o que separa "ferramenta que eu
+            uso" de "jeito de trabalhar". Cada uma leva uma frase porque o
+            nome sozinho num chip — "escuta ativa" — lê como enfeite; a
+            linha de baixo é o que a sustenta.
+            O contador do cabeçalho segue contando só a fita: somar as duas
+            naturezas num número só enfraquece o número. */}
+        <div className="mt-[var(--stack-lg)]">
+          {/* Mesma gramática da legenda das frentes — losango + mono — para
+              ler como irmã dela, e não como um novo cabeçalho de seção. */}
+          <h3 className="skill-anim mono mb-[var(--stack-md)] flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-glow)]">
+            <span className="h-1.5 w-1.5 rotate-45 bg-[var(--color-primary)]" aria-hidden="true" />
+            {t.skills.soft_title}
+          </h3>
+
+          <ul className="grid-cards">
+            {SOFT_SKILLS.map(({ id, Icon }) => (
+              <li key={id} className="skill-anim">
+                <span className="mb-[var(--stack-xs)] inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--tint-1)] text-[var(--color-primary)]">
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                <h4 className="mb-1.5 text-[0.95rem] font-semibold text-[var(--color-text)]">
+                  {t.skills.soft[id].title}
+                </h4>
+                <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
+                  {t.skills.soft[id].desc}
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

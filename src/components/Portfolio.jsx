@@ -1,64 +1,64 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useFadeInUp } from '../hooks/useScrollAnimation';
-import ProjectDiagram from './projectDiagrams';
+import ProjectBanner from './ProjectBanner';
+import ProjectModal from './ProjectModal';
 
-// Acento por projeto (chaveado pelo id, não pela posição: reordenar a lista
-// no translations.js não embaralha as cores). rgb em triplet para montar
-// rgba() sem cadeia de ternários.
-const ACCENTS = {
-  audit: { rgb: '245,158,11' },
-  monitoring: { rgb: '52,211,153' },
-  siem: { rgb: '34,211,238' },
-  postgres: { rgb: '96,165,250' },
-  /* Ciano-esverdeado: separa da carta de PostgreSQL logo acima na grade sem
-     sair da paleta. */
-  replication: { rgb: '45,212,191' },
-  containers: { rgb: '59,130,246' },
-  hardening: { rgb: '139,92,246' },
-  cloudcost: { rgb: '56,189,248' },
-};
-
-const FALLBACK_ACCENT = { rgb: '59,130,246' };
-
-function ProjectThumbnail({ id }) {
-  const { rgb } = ACCENTS[id] || FALLBACK_ACCENT;
-
-  return (
-    <div
-      className="relative flex h-32 items-center justify-center overflow-hidden"
-      style={{
-        background: `radial-gradient(120% 100% at 50% 0%, rgba(${rgb},0.16) 0%, var(--bg-inset) 68%)`,
-      }}
-      aria-hidden="true"
-    >
-      {/* Grade técnica de fundo */}
-      <svg className="absolute inset-0 h-full w-full opacity-30" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id={`grid-${id}`} width="22" height="22" patternUnits="userSpaceOnUse">
-            <path d="M 22 0 L 0 0 0 22" fill="none" stroke={`rgb(${rgb})`} strokeWidth="0.4" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill={`url(#grid-${id})`} />
-      </svg>
-
-      {/* O esquema no lugar do chip de ícone: os dois juntos diriam a mesma
-          coisa duas vezes, e o desenho é o que diferencia um card do outro. */}
-      <div className="relative flex h-full w-full items-center justify-center p-4">
-        <ProjectDiagram id={id} rgb={rgb} />
-      </div>
-
-      {/* Fio de acento na base do thumbnail */}
-      <span
-        className="absolute inset-x-0 bottom-0 h-px"
-        style={{ background: `linear-gradient(90deg, transparent, rgba(${rgb},0.6), transparent)` }}
-      />
-    </div>
-  );
-}
+/* Prefixo do id do card, e também do hash de link direto. Um lugar só para
+   as duas coisas não saírem de sincronia. */
+const CARD_ID = (id) => `project-${id}`;
 
 export default function Portfolio() {
   const { t } = useLanguage();
   const sectionRef = useFadeInUp('.portfolio-anim', { stagger: 0.09 });
+  const projects = t.portfolio.projects;
+
+  /* O estado é o id, não o índice: trocar de idioma remonta a lista e um
+     índice guardado poderia apontar para outro projeto. */
+  const [openId, setOpenId] = useState(null);
+  const openProject = projects.find((project) => project.id === openId) || null;
+
+  /* replaceState em vez de pushState, o mesmo critério do useSmoothScroll: o
+     botão voltar continua saindo da página em vez de desfazer cada modal
+     aberto. */
+  const syncHash = useCallback((hash) => {
+    window.history.replaceState(null, '', hash);
+  }, []);
+
+  const open = useCallback(
+    (id) => {
+      setOpenId(id);
+      syncHash(`#${CARD_ID(id)}`);
+    },
+    [syncHash]
+  );
+
+  const close = useCallback(() => {
+    setOpenId(null);
+    syncHash('#portfolio');
+  }, [syncHash]);
+
+  /* Navegação circular: do último volta ao primeiro. Oito projetos numa
+     grade fechada — parar na ponta só daria um botão morto. */
+  const step = useCallback(
+    (delta) => {
+      const index = projects.findIndex((project) => project.id === openId);
+      if (index === -1) return;
+
+      open(projects[(index + delta + projects.length) % projects.length].id);
+    },
+    [projects, openId, open]
+  );
+
+  /* Link direto: chegar em /#project-siem abre o modal daquele projeto. O
+     salto nativo do navegador já levou a página até o card.
+     Só na montagem — depois disso quem escreve o hash é o próprio modal. */
+  useEffect(() => {
+    const prefix = `#${CARD_ID('')}`;
+    const { hash } = window.location;
+    if (hash.startsWith(prefix)) setOpenId(hash.slice(prefix.length));
+  }, []);
 
   return (
     <section id="portfolio" style={{ background: 'var(--bg-primary)' }}>
@@ -69,18 +69,18 @@ export default function Portfolio() {
             <h2 className="portfolio-anim headline">{t.portfolio.headline}</h2>
           </div>
           <p className="portfolio-anim mono text-xs uppercase tracking-[0.18em] text-[var(--color-text-dim)]">
-            {String(t.portfolio.projects.length).padStart(2, '0')} {t.portfolio.counter}
+            {String(projects.length).padStart(2, '0')} {t.portfolio.counter}
           </p>
         </div>
 
         <div className="grid-cards">
-          {t.portfolio.projects.map((project) => (
+          {projects.map((project) => (
             <article
               key={project.id}
-              id={`project-${project.id}`}
-              className="portfolio-anim card flex flex-col overflow-hidden"
+              id={CARD_ID(project.id)}
+              className="portfolio-anim card group relative flex flex-col overflow-hidden"
             >
-              <ProjectThumbnail id={project.id} />
+              <ProjectBanner id={project.id} />
 
               {/* Padding menor que o --card-pad cheio: com a coluna mais
                   estreita, a moldura inteira comeria a linha de texto. */}
@@ -93,17 +93,39 @@ export default function Portfolio() {
                     letterSpacing: '-0.015em',
                   }}
                 >
-                  {project.title}
+                  <button
+                    type="button"
+                    className="card-hit text-left"
+                    onClick={() => open(project.id)}
+                  >
+                    {project.title}
+                  </button>
                 </h3>
 
                 <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
                   {project.description}
                 </p>
+
+                {/* O card não parecia clicável — esta linha é o convite.
+                    `mt-auto` a mantém rente à base mesmo com descrições de
+                    alturas diferentes na mesma fileira. Reage ao hover do
+                    card inteiro, não ao dela: quem é clicável é o card. */}
+                <span className="link-arrow mono mt-auto pt-[var(--stack-sm)] text-[0.7rem] uppercase tracking-[0.16em] group-hover:text-[var(--color-glow)] group-hover:[&_svg]:translate-x-0.5">
+                  {t.portfolio.modal.open}
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </span>
               </div>
             </article>
           ))}
         </div>
       </div>
+
+      <ProjectModal
+        project={openProject}
+        onClose={close}
+        onPrev={() => step(-1)}
+        onNext={() => step(1)}
+      />
     </section>
   );
 }

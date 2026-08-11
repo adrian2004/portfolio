@@ -51,6 +51,11 @@ export function useSmoothScroll() {
 
       event.preventDefault();
 
+      // Passou pela escotilha com um modal aberto: a roda está fora do
+      // painel, ou seja, sobre o véu. Ali ela não faz nada — sem isto a
+      // página rolaria atrás do modal enquanto ele está na frente.
+      if (document.querySelector('dialog[open]')) return;
+
       // deltaMode 1 = linhas, 2 = páginas. Sem isso, mouses que reportam
       // em linhas (comum no Windows) rolariam 1px por clique da roda.
       const delta =
