@@ -740,37 +740,24 @@
    !important e ficam fora de camada.
    ═══════════════════════════════════════════════════════════ */
 
-/* O conteúdo do badge não pode quebrar: a largura do badge é animada a
-   partir do scrollWidth do conteúdo, e conteúdo já quebrado mede menos —
-   o badge encolhe e o texto fica preso em duas linhas (era o caso de
-   "SIEM & SOC", que o componente separa em três itens flex). */
+/* A palavra em rotação não pode quebrar: o componente a separa em um item
+   flex por palavra ("SIEM/SOC" vira vários) e, com wrap, ela se empilharia
+   dentro do slot em vez de ficar em uma linha só. */
 .services-rotator [aria-hidden='true'] {
   flex-wrap: nowrap !important;
 }
 
-/* O prefixo e o badge disputavam a mesma linha via flex-wrap: palavras
-   curtas ("Cloud") ainda cabiam ao lado do texto fixo, as longas
-   ("Monitoramento", "Servidores") pulavam para baixo — a cada rotação a
-   seção alternava entre uma e duas linhas e mudava de altura. O badge
-   passa a ter linha própria sempre, então o bloco fica estável. */
-.services-rotator > span {
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  flex-wrap: nowrap !important;
-}
+/* O prefixo e a palavra dividem a mesma linha. Antes o slot animava de
+   largura a cada troca e as palavras longas ("Monitoramento") pulavam para
+   baixo — a seção alternava entre uma e duas linhas de 2 em 2 segundos.
+   Agora a largura é reservada de uma vez (prop `reserveWidth`), então a
+   quebra é sempre a mesma e só as letras se movem. */
 
 /* `white-space: pre` (inline, do componente) impedia o prefixo de quebrar
    em telas estreitas e ele vazava a lateral. `pre-wrap` mantém os espaços
    e libera a quebra natural. */
 .services-rotator > span > span:first-child {
   white-space: pre-wrap !important;
-}
-
-/* Mesmo degradê do nome no hero (.gradient-text), agora como fundo do
-   badge — no lugar do azul chapado, que destoava da paleta. */
-.services-rotator > span > span:last-child {
-  background-image: linear-gradient(115deg, #93c5fd 0%, #3b82f6 45%, #22d3ee 100%);
-  box-shadow: 0 14px 38px -14px rgb(59 130 246 / 0.55);
 }
 
 /* ═══════════════════════════════════════════════════════════

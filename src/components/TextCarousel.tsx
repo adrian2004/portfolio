@@ -36,15 +36,42 @@ type Props = {
   badgeRadius?: number;
   gap?: number;
 
+  /* Em vez de animar a largura a cada troca, reserva de uma vez a largura
+     da maior palavra da lista. A caixa para de respirar e a contagem de
+     linhas do bloco nunca muda — só as letras se movem. */
+  reserveWidth?: boolean;
+
   splitBy?: SplitBy;
   staggerFrom?: StaggerFrom;
 
   auto?: boolean;
 
   transition?: TransitionValue;
-};
 
-const ROTATION_INTERVAL_MS = 2000;
+  /* A saída pede tempo e curva próprios: com o mesmo easeOut da entrada, a
+     palavra desacelera justamente na hora de ir embora. Sem isto, cai no
+     `transition`. */
+  exitTransition?: TransitionValue;
+
+  /* Fração da saída já cumprida quando a entrada começa. 0 = uma depois da
+     outra (a troca vira duas animações emendadas); ~0.5 = a nova palavra
+     sobe enquanto a antiga ainda está subindo, e o giro lê como um
+     movimento só. */
+  overlap?: number;
+
+  /* Curso de cada letra, em % da própria altura. */
+  travel?: number;
+
+  /* Graus de rotação em X no ponto mais distante. A letra que sai continua
+     girando no mesmo sentido em que a que entra vem girando, então as duas
+     leem como a face de um tambor passando. 0 = só translação. */
+  spin?: number;
+
+  /* Perspectiva do giro, em px. Menor = mais dramático. */
+  perspective?: number;
+
+  intervalMs?: number;
+};
 
 const mapEase = (ease: TransitionValue["ease"]): string => {
   if (typeof ease !== "string") return "power2.out";
@@ -104,6 +131,40 @@ const buildElements = (text: string, splitBy: SplitBy): WordPart[] => {
   }));
 };
 
+/* As letras de uma palavra, já divididas. Serve tanto para a camada que
+   entra quanto para a que sai — a única diferença é o prefixo da key. */
+function Letters({
+  elements,
+  keyPrefix,
+}: {
+  elements: WordPart[];
+  keyPrefix: string;
+}) {
+  return (
+    <>
+      {elements.map((wordObj, wordIndex) => (
+        <span key={`${keyPrefix}-${wordIndex}`} style={{ display: "inline-flex" }}>
+          {wordObj.characters.map((char, charIndex) => (
+            <span
+              key={`${keyPrefix}-${wordIndex}-${charIndex}`}
+              className="char"
+              style={{
+                display: "inline-block",
+                willChange: "transform, opacity",
+              }}
+            >
+              {char === " " ? " " : char}
+            </span>
+          ))}
+          {wordObj.needsSpace ? (
+            <span style={{ whiteSpace: "pre" }}> </span>
+          ) : null}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export default function RotatingText({
   prefix = "Text",
   texts = ["components!", "interfaces!", "experiences!"],
@@ -122,6 +183,7 @@ export default function RotatingText({
   badgePaddingY = 4,
   badgeRadius = 12,
   gap = 12,
+  reserveWidth = false,
 
   splitBy = "characters",
   staggerFrom = "first",
@@ -135,14 +197,37 @@ export default function RotatingText({
     ease: "easeOut",
     staggerChildren: 0.03,
   },
+  exitTransition,
+  overlap = 0,
+  travel = 120,
+  spin = 0,
+  perspective = 600,
+  intervalMs = 2000,
 }: Props) {
-  const safeTexts =
-    texts && texts.length > 0
-      ? texts
-      : ["components", "animation", "carousel"];
-  const [currentTextIndex, setCurrentTextIndex] = useState(0);
+  /* Memoizado porque entra no array de dependências dos efeitos: um array
+     novo a cada render remontaria o ResizeObserver da largura reservada. */
+  const safeTexts = useMemo(
+    () =>
+      texts && texts.length > 0
+        ? texts
+        : ["components", "animation", "carousel"],
+    [texts]
+  );
+
+  /* As duas palavras vivem no mesmo estado, e é isso que permite o giro:
+     elas entram no DOM no mesmo render, então uma única timeline move as
+     duas ao mesmo tempo. Antes a saída rodava sozinha e só no seu
+     onComplete o texto era trocado — a entrada começava do zero depois de
+     a saída ter acabado, e a emenda aparecia. */
+  const [slots, setSlots] = useState<{ current: number; exiting: number | null }>(
+    { current: 0, exiting: null }
+  );
+  const { current: currentTextIndex, exiting: exitingTextIndex } = slots;
+
   const contentRef = useRef<HTMLSpanElement>(null);
+  const exitingRef = useRef<HTMLSpanElement>(null);
   const badgeRef = useRef<HTMLSpanElement>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
   const isAnimating = useRef(false);
   const isFirstRender = useRef(true);
   const hasSizedBadge = useRef(false);
@@ -152,102 +237,183 @@ export default function RotatingText({
     [safeTexts, currentTextIndex, splitBy]
   );
 
+  const exitingElements = useMemo(
+    () =>
+      exitingTextIndex === null
+        ? null
+        : buildElements(safeTexts[exitingTextIndex] ?? "", splitBy),
+    [safeTexts, exitingTextIndex, splitBy]
+  );
+
   useEffect(() => {
     if (currentTextIndex > safeTexts.length - 1) {
-      setCurrentTextIndex(0);
+      setSlots({ current: 0, exiting: null });
     }
   }, [safeTexts.length, currentTextIndex]);
 
+  /* O intervalo só troca o estado. Quem anima é o layout effect abaixo,
+     depois de as duas palavras estarem no DOM. */
   useEffect(() => {
     if (!auto || safeTexts.length <= 1) return;
-
-    const getNextIndex = (index: number) => {
-      if (index >= safeTexts.length - 1) return 0;
-      return index + 1;
-    };
 
     const intervalId = window.setInterval(() => {
       if (isAnimating.current) return;
 
-      const content = contentRef.current;
-      if (!content) return;
-
-      const chars = content.querySelectorAll(".char");
-      if (chars.length === 0) {
-        setCurrentTextIndex((index) => getNextIndex(index));
-        return;
-      }
-
-      const duration = transition.duration ?? 0.45;
-      const staggerEach = transition.staggerChildren ?? 0.03;
-      const ease = mapEase(transition.ease);
-
-      isAnimating.current = true;
-      gsap.killTweensOf(chars);
-
-      gsap.to(chars, {
-        yPercent: -120,
-        opacity: 0,
-        duration,
-        stagger: {
-          each: staggerEach,
-          from: mapStaggerFrom(staggerFrom),
-        },
-        ease,
-        onComplete: () => {
-          setCurrentTextIndex((index) => getNextIndex(index));
-        },
-      });
-    }, ROTATION_INTERVAL_MS);
+      setSlots(({ current }) => ({
+        current: current >= safeTexts.length - 1 ? 0 : current + 1,
+        exiting: current,
+      }));
+    }, intervalMs);
 
     return () => window.clearInterval(intervalId);
-  }, [auto, safeTexts.length, staggerFrom, transition]);
+  }, [auto, safeTexts.length, intervalMs]);
 
-  useEffect(() => {
+  /* Dependências de propósito sem `exitingTextIndex`: o onComplete zera a
+     camada de saída, e se ela estivesse aqui o efeito rodaria de novo e
+     reanimaria a palavra que já assentou. A camada é lida pela ref. */
+  useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content) return;
 
-    const chars = content.querySelectorAll(".char");
-    if (chars.length === 0) {
+    const enterChars = content.querySelectorAll<HTMLElement>(".char");
+    if (enterChars.length === 0) {
       isAnimating.current = false;
       return;
     }
 
-    gsap.killTweensOf(chars);
+    const exitChars =
+      exitingRef.current?.querySelectorAll<HTMLElement>(".char") ?? null;
 
-    const duration = transition.duration ?? 0.45;
+    gsap.killTweensOf(enterChars);
+    if (exitChars) gsap.killTweensOf(exitChars);
+
+    /* Esconde a palavra que entra AGORA, ainda dentro do layout effect —
+       antes de o navegador pintar o render que acabou de montá-la.
+       Deixar isso para o `from` de um fromTo não serve: a entrada começa
+       depois do zero da timeline (ver `overlap`) e, enquanto a playhead não
+       chega nela, o alvo fica no estado de repouso. Era o pisco da próxima
+       palavra no lugar final antes de a atual subir. */
+    gsap.set(enterChars, {
+      yPercent: travel,
+      rotationX: -spin,
+      transformPerspective: perspective,
+      opacity: 0,
+    });
+
+    const enterDuration = transition.duration ?? 0.45;
+    const enterStagger = transition.staggerChildren ?? 0.03;
+    const enterEase = mapEase(transition.ease);
+
+    const exit = exitTransition ?? transition;
+    const exitDuration = exit.duration ?? enterDuration;
+    const exitStagger = exit.staggerChildren ?? enterStagger;
+    const exitEase = mapEase(exit.ease ?? transition.ease);
+
     const delay = isFirstRender.current ? (transition.delay ?? 0) : 0;
-    const staggerEach = transition.staggerChildren ?? 0.03;
-    const ease = mapEase(transition.ease);
-
     isFirstRender.current = false;
     isAnimating.current = true;
 
-    gsap.fromTo(
-      chars,
-      { yPercent: 100, opacity: 0 },
+    const timeline = gsap.timeline({
+      onComplete: () => {
+        isAnimating.current = false;
+        /* Zera o transform da palavra que assentou. Deixar a matriz 3D
+           (mesmo em rotationX: 0) mantém a letra em camada própria, fora do
+           antialias de subpixel, e o texto parado fica mais mole que o
+           prefixo ao lado. */
+        gsap.set(enterChars, { clearProps: "transform" });
+        /* Solta a camada que saiu: fora do fluxo ela não ocupa espaço, mas
+           continua no DOM e nas buscas por `.char`. */
+        setSlots((slot) =>
+          slot.exiting === null ? slot : { ...slot, exiting: null }
+        );
+      },
+    });
+
+    if (exitChars && exitChars.length > 0) {
+      timeline.to(
+        exitChars,
+        {
+          yPercent: -travel,
+          /* Sai girando para o mesmo lado de onde a outra vem: a que entra
+             vai de -spin a 0, a que sai vai de 0 a +spin. Somadas, é uma
+             volta só, contínua, atravessando o recorte. */
+          rotationX: spin,
+          transformPerspective: perspective,
+          opacity: 0,
+          duration: exitDuration,
+          ease: exitEase,
+          stagger: { each: exitStagger, from: mapStaggerFrom(staggerFrom) },
+        },
+        0
+      );
+    }
+
+    /* `to`, não `fromTo`: o estado inicial já foi aplicado pelo gsap.set
+       acima e um tween `to` lê o ponto de partida do alvo só quando começa
+       de fato — é o que mantém a letra escondida até a sua vez. */
+    timeline.to(
+      enterChars,
       {
         yPercent: 0,
+        rotationX: 0,
+        transformPerspective: perspective,
         opacity: 1,
-        duration,
-        delay,
-        stagger: {
-          each: staggerEach,
-          from: mapStaggerFrom(staggerFrom),
-        },
-        ease,
-        onComplete: () => {
-          isAnimating.current = false;
-        },
-      }
+        duration: enterDuration,
+        ease: enterEase,
+        stagger: { each: enterStagger, from: mapStaggerFrom(staggerFrom) },
+      },
+      /* Aqui está o giro: a entrada não espera a saída acabar, ela entra no
+         meio dela. Com as duas letras cruzando dentro do recorte, o olho lê
+         uma volta contínua em vez de duas animações emendadas. */
+      delay + (exitChars ? exitDuration * overlap : 0)
     );
 
     return () => {
-      gsap.killTweensOf(chars);
+      timeline.kill();
     };
-  }, [currentTextIndex, elements, staggerFrom, transition]);
+  }, [
+    currentTextIndex,
+    elements,
+    staggerFrom,
+    transition,
+    exitTransition,
+    overlap,
+    travel,
+    spin,
+    perspective,
+  ]);
+
+  /* Largura reservada: mede todas as palavras de uma vez (o medidor está no
+     DOM, escondido, herdando a mesma fonte) e fixa a maior. */
+  useLayoutEffect(() => {
+    if (!reserveWidth) return;
+
+    const badge = badgeRef.current;
+    const measure = measureRef.current;
+    if (!badge || !measure) return;
+
+    const apply = () => {
+      const widths = Array.from(measure.children, (child) =>
+        Math.ceil((child as HTMLElement).getBoundingClientRect().width)
+      );
+      if (widths.length === 0) return;
+      /* +1px de folga: o slot recorta (overflow: hidden) e o antialias da
+         última letra raspa a borda quando a medida fecha exata. */
+      gsap.set(badge, { width: Math.max(...widths) + badgePaddingX * 2 + 1 });
+    };
+
+    apply();
+
+    /* Observa cada palavra, não o medidor: o font-size do consumidor é
+       clamp()/vw, então a medida precisa acompanhar o resize da janela. */
+    const observer = new ResizeObserver(apply);
+    Array.from(measure.children).forEach((child) => observer.observe(child));
+    return () => observer.disconnect();
+  }, [reserveWidth, badgePaddingX, safeTexts]);
 
   useLayoutEffect(() => {
+    if (reserveWidth) return;
+
     const badge = badgeRef.current;
     const content = contentRef.current;
     if (!badge || !content) return;
@@ -269,7 +435,7 @@ export default function RotatingText({
       duration,
       ease,
     });
-  }, [currentTextIndex, elements, badgePaddingX, transition]);
+  }, [currentTextIndex, elements, badgePaddingX, transition, reserveWidth]);
 
   const textAlign =
     (font.textAlign as React.CSSProperties["textAlign"]) ?? "left";
@@ -291,6 +457,7 @@ export default function RotatingText({
         flexWrap: "wrap",
         gap,
         textAlign,
+        position: "relative",
       }}
     >
       {prefix ? (
@@ -304,7 +471,10 @@ export default function RotatingText({
         style={{
           display: "inline-flex",
           alignItems: "center",
-          justifyContent: "center",
+          /* Com largura reservada a caixa é mais larga que a palavra: centrar
+             faria cada troca deslocar o texto na horizontal. */
+          justifyContent: reserveWidth ? "flex-start" : "center",
+          position: "relative",
           overflow: "hidden",
           verticalAlign: "bottom",
           backgroundColor: badgeBackground,
@@ -315,6 +485,10 @@ export default function RotatingText({
           paddingLeft: badgePaddingX,
           paddingRight: badgePaddingX,
           boxSizing: "border-box",
+          /* A largura vem do GSAP; sem isto o flex encolheria a caixa
+             quando a palavra fosse maior que a linha, em vez de quebrar. */
+          flexShrink: 0,
+          maxWidth: "100%",
         }}
       >
         <span
@@ -334,6 +508,29 @@ export default function RotatingText({
           {safeTexts[currentTextIndex]}
         </span>
 
+        {/* Camada que sai: fora do fluxo, sobreposta à que entra. É o que
+            mantém a altura da caixa estável durante o cruzamento — se as
+            duas estivessem no fluxo, o slot dobraria de altura. */}
+        {exitingElements ? (
+          <span
+            ref={exitingRef}
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: badgePaddingX,
+              top: badgePaddingY,
+              display: "inline-flex",
+              whiteSpace: "nowrap",
+              pointerEvents: "none",
+            }}
+          >
+            <Letters
+              elements={exitingElements}
+              keyPrefix={`exit-${exitingTextIndex}`}
+            />
+          </span>
+        ) : null}
+
         <span
           ref={contentRef}
           aria-hidden="true"
@@ -345,30 +542,41 @@ export default function RotatingText({
             position: "relative",
           }}
         >
-          {elements.map((wordObj, wordIndex) => (
+          <Letters elements={elements} keyPrefix={`${currentTextIndex}`} />
+        </span>
+      </span>
+
+      {/* Medidor: fora do fluxo e invisível, existe só para o layout effect
+          ler a largura de cada palavra na fonte real. Fica fora do slot de
+          propósito (dentro, seu bloco contêiner seria justamente a caixa
+          cuja largura ele define) e por último de propósito, para não virar
+          o :first-child que a folha de estilo usa para achar o prefixo. */}
+      {reserveWidth ? (
+        <span
+          ref={measureRef}
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            visibility: "hidden",
+            pointerEvents: "none",
+          }}
+        >
+          {safeTexts.map((text, index) => (
             <span
-              key={`${currentTextIndex}-${wordIndex}`}
-              style={{ display: "inline-flex" }}
+              key={`measure-${index}`}
+              style={{
+                display: "block",
+                width: "max-content",
+                whiteSpace: "nowrap",
+              }}
             >
-              {wordObj.characters.map((char, charIndex) => (
-                <span
-                  key={`${currentTextIndex}-${wordIndex}-${charIndex}`}
-                  className="char"
-                  style={{
-                    display: "inline-block",
-                    willChange: "transform, opacity",
-                  }}
-                >
-                  {char === " " ? " " : char}
-                </span>
-              ))}
-              {wordObj.needsSpace ? (
-                <span style={{ whiteSpace: "pre" }}> </span>
-              ) : null}
+              {text}
             </span>
           ))}
         </span>
-      </span>
+      ) : null}
     </span>
   );
 }

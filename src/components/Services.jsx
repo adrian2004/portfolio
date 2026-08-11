@@ -14,12 +14,24 @@ const CAROUSEL_FONT = {
   textAlign: 'left',
 };
 
+/* Entrada: chega girando e assenta devagar. A cauda longa do power3.out é o
+   que faz a letra parar em vez de travar no lugar. */
 const CAROUSEL_TRANSITION = {
   type: 'tween',
-  duration: 0.5,
+  duration: 0.62,
   delay: 0,
-  ease: 'easeOut',
-  staggerChildren: 0.03,
+  ease: 'power3.out',
+  staggerChildren: 0.028,
+};
+
+/* Saída: acelerando (power2.in), e mais curta que a entrada. As duas se
+   cruzam (ver `overlap`), então esta curva precisa tirar a palavra de cena
+   enquanto a próxima já está subindo. */
+const CAROUSEL_EXIT_TRANSITION = {
+  type: 'tween',
+  duration: 0.44,
+  ease: 'power2.in',
+  staggerChildren: 0.028,
 };
 
 export default function Services() {
@@ -34,23 +46,41 @@ export default function Services() {
       <div className="shell" ref={sectionRef}>
         <p className="service-anim section-label">{t.services.section_label}</p>
 
-        {/* A seção inteira é o carrossel: o texto fixo é o prefixo e o badge
-            rotaciona pelas frentes de trabalho. O degradê do badge e o
-            nowrap do conteúdo ficam no index.css (.services-rotator) — o
-            componente escreve tudo em style inline. */}
+        {/* A seção inteira é o carrossel: o texto fixo é o prefixo e a palavra
+            rotaciona pelas frentes de trabalho, na mesma linha e em azul —
+            sem fundo. `reserveWidth` fixa o espaço da maior palavra: sem
+            isso a caixa animava de largura a cada troca e as palavras longas
+            pulavam de linha, mudando a altura da seção a cada 2s.
+            O nowrap do conteúdo fica no index.css (.services-rotator). */}
         <h2 className="service-anim services-rotator">
           <TextCarousel
             prefix={t.services.headline}
             texts={t.services.rotator}
             font={CAROUSEL_FONT}
             transition={CAROUSEL_TRANSITION}
-            color="var(--bg-primary)"
+            exitTransition={CAROUSEL_EXIT_TRANSITION}
+            /* A entrada começa com 45% da saída cumprida: as duas palavras
+               se cruzam dentro do recorte em vez de esperar uma pela
+               outra — é isso que emenda o movimento. */
+            overlap={0.45}
+            travel={100}
+            /* Giro de tambor: a que entra vem de -70° e a que sai continua
+               até +70°, no mesmo sentido. */
+            spin={70}
+            perspective={620}
+            /* Antes eram 2s para ~1,7s de animação — a palavra nunca
+               chegava a ficar parada. Agora sobra mais de 2s de descanso. */
+            intervalMs={3200}
+            color="#60a5fa"
             prefixColor="var(--color-text)"
             badgeBackground="transparent"
-            badgeRadius={14}
-            badgePaddingX={20}
-            badgePaddingY={6}
-            gap={14}
+            badgeRadius={0}
+            badgePaddingX={0}
+            /* Respiro vertical: o overflow: hidden do slot corta a barriga
+               do "g" e do "Q" (Postgre, SQL) sem esta folga. */
+            badgePaddingY={8}
+            gap={16}
+            reserveWidth
             splitBy="characters"
             staggerFrom="first"
           />
