@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, SquareTerminal, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useActiveSection, useScrollProgressBar } from '../hooks/useScrollAnimation';
 import { NAME, SECTIONS } from '../data/profile';
@@ -64,9 +64,12 @@ export default function Navbar() {
       >
         {/* Logo */}
         <a href="#home" className="group flex items-center gap-2">
-          <span className="mono text-xl font-bold text-[var(--color-primary)] transition-transform duration-300 group-hover:-translate-y-px">
-            {'</>'}
-          </span>
+          <SquareTerminal
+            size={24}
+            strokeWidth={2.25}
+            aria-hidden="true"
+            className="text-[var(--color-primary)] transition-transform duration-300 group-hover:-translate-y-px"
+          />
           <span
             className="text-[1.05rem] font-bold tracking-tight"
             style={{ fontFamily: 'var(--font-display)' }}

@@ -1,4 +1,4 @@
-import { ArrowUp, Mail } from 'lucide-react';
+import { ArrowUp, Mail, SquareTerminal } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { CONTACT, FULL_NAME, NAME, SECTIONS, SOCIALS } from '../data/profile';
 import { SOCIAL_ICONS } from './socialIcons';
@@ -29,7 +29,12 @@ export default function Footer() {
           {/* ── Marca ── */}
           <div>
             <a href="#home" className="mb-[var(--stack-xs)] inline-flex items-center gap-2">
-              <span className="mono text-xl font-bold text-[var(--color-primary)]">{'</>'}</span>
+              <SquareTerminal
+                size={22}
+                strokeWidth={2.25}
+                aria-hidden="true"
+                className="text-[var(--color-primary)]"
+              />
               <span
                 className="text-[1.05rem] font-bold"
                 style={{ fontFamily: 'var(--font-display)' }}

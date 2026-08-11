@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <defs>
-    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#60a5fa" />
       <stop offset=".55" stop-color="#3b82f6" />
       <stop offset="1" stop-color="#22d3ee" />
     </linearGradient>
   </defs>
-  <!-- Placa escura: garante contraste em abas claras e escuras -->
-  <rect width="32" height="32" rx="8" fill="#0a0a0f" />
-  <!-- Escudo (segurança) com prompt de terminal (infra) recortado dentro -->
-  <path d="M16 3.6 26 7.1v8.1c0 6.3-4.1 11.1-10 13.2-5.9-2.1-10-6.9-10-13.2V7.1L16 3.6Z" fill="url(#shield)" />
-  <g stroke="#0a0a0f" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="m12.1 12.4 3.3 3.2-3.3 3.2" />
-    <path d="M17.4 19.6h3.4" />
+  <!-- Janela de terminal cheia, não contornada: a 16px o contorno de 2px
+       fecha o miolo e o ícone vira um quadrado borrado. -->
+  <rect width="32" height="32" rx="7.5" fill="url(#plate)" />
+  <!-- Prompt (>_) recortado na placa, na cor do fundo do site -->
+  <g stroke="#0a0a0f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="m10.4 11.6 4.4 4.4-4.4 4.4" />
+    <path d="M17.6 20.4h4.6" />
   </g>
 </svg>
