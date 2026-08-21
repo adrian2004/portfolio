@@ -27,22 +27,31 @@
     <meta name="author" content="Adrian Jaquier" />
     <meta name="robots" content="index, follow" />
 
-    <!-- Open Graph -->
+    <link rel="canonical" href="https://adrian.gaek.com.br/" />
+
+    <!-- Open Graph. Os scrapers (Discord, WhatsApp, LinkedIn) não resolvem
+         caminho relativo em og:image — precisa ser URL absoluta, senão o card
+         sai sem prévia. Mesmo motivo para twitter:image. -->
+    <meta property="og:site_name" content="Adrian Jaquier" />
     <meta property="og:title" content="Adrian Jaquier | Infraestrutura & Cibersegurança" />
     <meta property="og:description" content="Protegendo infraestruturas críticas e fortalecendo sistemas com excelência técnica." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://adrian.gaek.com.br/" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:locale:alternate" content="en_US" />
-    <!-- TODO: gerar /public/og-image.jpg em 1200x630 -->
-    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image" content="https://adrian.gaek.com.br/og-image.jpg" />
+    <meta property="og:image:secure_url" content="https://adrian.gaek.com.br/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tela inicial do portfólio de Adrian Jaquier, especialista em Infraestrutura e Cibersegurança." />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Adrian Jaquier | Infraestrutura & Cibersegurança" />
     <meta name="twitter:description" content="Portfólio profissional — Infraestrutura, Cloud Oracle, Docker, Kubernetes, SIEM/SOC." />
-    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta name="twitter:image" content="https://adrian.gaek.com.br/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Tela inicial do portfólio de Adrian Jaquier, especialista em Infraestrutura e Cibersegurança." />
 
     <!-- Theme -->
     <meta name="theme-color" content="#0a0a0f" />
